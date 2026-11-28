@@ -239,6 +239,10 @@ test("parseModelId strips the fast marker and keeps the account suffix", () => {
     model: "claude-opus-5-5",
     fast: true,
   })
+  assert.deepEqual(parseModelId("claude-fable-5-2-fast"), {
+    model: "claude-fable-5-2",
+    fast: true,
+  })
   assert.deepEqual(parseModelId("claude-opus-5-fast@work"), {
     model: "claude-opus-5@work",
     fast: true,
@@ -318,7 +322,7 @@ test("reportFastModeState warns when a requested fast turn was downgraded", () =
   assert.equal(lines.length, 1)
   assert.match(lines[0]!, /WARN/)
   assert.match(lines[0]!, /\/usage-credits/)
-  assert.match(lines[0]!, /standard Opus rates/)
+  assert.match(lines[0]!, /standard rates/)
 })
 
 test("reportFastModeState warns once per reason, then drops to debug", () => {

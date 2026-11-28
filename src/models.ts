@@ -32,7 +32,7 @@ function defineModel(opts: {
   // List-price multiplier relative to Haiku (the cheapest model). Derived
   // exactly from published per-token pricing: input AND output ratios both come
   // out to haiku 1, sonnet 3 (sonnet 5 and 5.5: 2), opus 5 (opus 5.5: 4),
-  // fable/mythos 10 (fable 5.2: 8). Rendered
+  // fable/mythos 10 (fable 5.2: 8; fable 5.2 fast: 16). Rendered
   // as an `(N×)` suffix so it surfaces in opencode's model picker, which has no
   // dedicated multiplier field.
   // Display-only: model resolution keys off `id`.
@@ -144,6 +144,10 @@ const opusFastCost = { input: 10, output: 50, cacheRead: 1, cacheWrite: 12.5 }
 // Verified against Claude Code 2.1.280, 2026-09-22.
 const opus55Cost = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
 const opus55FastCost = { input: 8, output: 40, cacheRead: 0.4, cacheWrite: 10 }
+// Fable 5.2 fast mode doubles every Fable 5.2 rate: $16/M in, $80/M out
+// (Anthropic's fast-mode page, 2026-11-28), cache read 0.4 and cache write 20
+// from the same 2x multiplier on the standard cache rates.
+const fable52FastCost = { input: 16, output: 80, cacheRead: 0.4, cacheWrite: 20 }
 
 /**
  * Convert an OpenCodeModel to the flat config schema that OpenCode's
@@ -297,12 +301,13 @@ export const defaultModels: Record<string, OpenCodeModel> = {
   // `--settings {"fastMode":true}` on the spawn. Retired `-fast` model strings
   // (`claude-opus-4-6-fast`) are a different thing and are not registered here.
   //
-  // Only Opus 4.8, Opus 5 and Opus 5.5 qualify: the CLI gates fast mode on
-  // the resolved model name containing `opus-4-8` or `opus-5` (which
-  // `claude-opus-5-5` satisfies too, and 2.1.280's model catalog lists
-  // `fast_mode` for it outright), so registering a fast entry for any other
-  // model would produce a picker option that silently runs at standard speed
-  // while displaying the fast price.
+  // Only Opus 4.8, Opus 5, Opus 5.5 and Fable 5.2 qualify: the CLI gates fast
+  // mode on its model catalog's `fast_mode` capability, falling back to the
+  // resolved name containing `opus-4-8` or `opus-5`. 2.1.280's catalog lists
+  // `fast_mode` for `claude-opus-5-5` and 2.1.321's for `claude-fable-5-2`.
+  // Registering a fast entry for any other model would produce a picker
+  // option that silently runs at standard speed while displaying the fast
+  // price.
   "claude-opus-4-8-fast": defineModel({
     id: "claude-opus-4-8-fast",
     name: "Claude Opus 4.8 Fast",
@@ -396,6 +401,21 @@ export const defaultModels: Record<string, OpenCodeModel> = {
     output: 128_000,
     cost: fable52Cost,
     multiplier: 8,
+    releaseDate: "2026-11-09",
+  }),
+  // Fable 5.2 is an opt-in fast-mode model in the CLI (alongside Mythos 5.2):
+  // fast mode stays off unless it is chosen for the session, which the
+  // `--settings {"fastMode":true}` flag layer does. Needs 2.1.321, like the
+  // standard entry.
+  "claude-fable-5-2-fast": defineModel({
+    id: "claude-fable-5-2-fast",
+    name: "Claude Fable 5.2 Fast",
+    family: "fable",
+    reasoning: true,
+    context: 1_000_000,
+    output: 128_000,
+    cost: fable52FastCost,
+    multiplier: 16,
     releaseDate: "2026-11-09",
   }),
   // Mythos 5 and 5.1 share the corresponding Fable models' capabilities and
