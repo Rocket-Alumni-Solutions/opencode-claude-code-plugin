@@ -116,6 +116,18 @@ test("configModelsForProvider registers Fable 5.2 metadata", () => {
   assert.ok("max" in (model.variants as Record<string, unknown>), "must carry the reasoning variants")
 })
 
+test("configModelsForProvider registers Fable 5.2 fast metadata", () => {
+  const model = configModelsForProvider({}, "claude-code")["claude-fable-5-2-fast"] as Record<string, unknown>
+  assert.ok(model, "claude-fable-5-2-fast should be present")
+  assert.equal(model.name, "Claude Fable 5.2 Fast (16×)")
+  assert.equal(model.family, "fable")
+  assert.equal(model.release_date, "2026-11-09")
+  assert.equal(model.reasoning, true)
+  assert.deepEqual(model.limit, { context: 1_000_000, output: 128_000 })
+  assert.deepEqual(model.cost, { input: 16, output: 80, cache_read: 0.4, cache_write: 20 })
+  assert.ok("max" in (model.variants as Record<string, unknown>), "must carry the reasoning variants")
+})
+
 test("configModelsForProvider registers Sonnet 5 and Opus 5 metadata", () => {
   const models = configModelsForProvider({}, "claude-code")
 
@@ -239,11 +251,12 @@ test("configModelsForProvider registers fast entries only for fast-capable model
   const models = configModelsForProvider({}, "claude-code")
   const fastIds = Object.keys(models).filter((id) => id.endsWith("-fast"))
 
-  // The CLI gates fast mode on the model name containing `opus-4-8` or
-  // `opus-5` (which `claude-opus-5-5` satisfies too; 2.1.280's catalog also
-  // lists `fast_mode` for it outright). Anything else would render a fast
-  // price tag on a model that silently runs at standard speed.
+  // The CLI gates fast mode on its catalog's `fast_mode` capability (2.1.280
+  // lists it for `claude-opus-5-5`, 2.1.321 for `claude-fable-5-2`), falling
+  // back to the name containing `opus-4-8` or `opus-5`. Anything else would
+  // render a fast price tag on a model that silently runs at standard speed.
   assert.deepEqual(fastIds.sort(), [
+    "claude-fable-5-2-fast",
     "claude-opus-4-8-fast",
     "claude-opus-5-5-fast",
     "claude-opus-5-fast",
