@@ -123,21 +123,27 @@ test("no accounts plans one claude-code provider carrying every model", () => {
   assert.equal(plan.models.length, Object.keys(defaultModels).length)
 })
 
-test("Claude Code exposes standard Opus 5.6 with all five effort levels", () => {
-  const [plan] = planV2Providers({}, PROXY_TOOLS)
-  const opus = plan.models.find((model) => model.id === "claude-opus-5-6")
-  assert.ok(opus)
-  assert.equal(opus.modelID, "claude-opus-5-6")
-  assert.equal(opus.name, "Claude Opus 5.6 (4×)")
-  assert.equal(opus.family, "opus")
-  assert.equal(opus.time.released, Date.parse("2026-12-21"))
-  assert.deepEqual(opus.limit, { context: 1_000_000, output: 128_000 })
-  assert.deepEqual(opus.cost, [{ input: 4, output: 20, cache: { read: 0.2, write: 5 } }])
-  assert.deepEqual(
-    opus.variants,
-    ["low", "medium", "high", "xhigh", "max"].map((id) => ({ id, settings: { reasoningEffort: id } })),
-  )
-})
+for (const { family, name, cost } of [
+  { family: "opus", name: "Claude Opus 5.6 (4×)", cost: { input: 4, output: 20, cache: { read: 0.2, write: 5 } } },
+  { family: "sonnet", name: "Claude Sonnet 5.6 (2×)", cost: { input: 2, output: 10, cache: { read: 0.1, write: 2.5 } } },
+]) {
+  test(`Claude Code exposes ${name} with all five effort levels`, () => {
+    const [plan] = planV2Providers({}, PROXY_TOOLS)
+    const modelID = `claude-${family}-5-6`
+    const model = plan.models.find((entry) => entry.id === modelID)
+    assert.ok(model)
+    assert.equal(model.modelID, modelID)
+    assert.equal(model.name, name)
+    assert.equal(model.family, family)
+    assert.equal(model.time.released, Date.parse("2026-12-21"))
+    assert.deepEqual(model.limit, { context: 1_000_000, output: 128_000 })
+    assert.deepEqual(model.cost, [cost])
+    assert.deepEqual(
+      model.variants,
+      ["low", "medium", "high", "xhigh", "max"].map((id) => ({ id, settings: { reasoningEffort: id } })),
+    )
+  })
+}
 
 test("accounts plan one provider per account, with @account model ids", () => {
   const accounts = resolveAccounts(["appical"])!

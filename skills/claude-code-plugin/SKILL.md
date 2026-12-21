@@ -711,7 +711,7 @@ No manual skill copy/update is needed. Do not publish or release as part of conf
 ### Registered model ids
 
 Registered ids: `claude-haiku-4-5`, `claude-sonnet-4-5`, `claude-sonnet-4-6`,
-`claude-sonnet-5`, `claude-sonnet-5-5`, `claude-opus-4-5`, `claude-opus-4-6`,
+`claude-sonnet-5`, `claude-sonnet-5-5`, `claude-sonnet-5-6`, `claude-opus-4-5`, `claude-opus-4-6`,
 `claude-opus-4-7`, `claude-opus-4-8`, `claude-opus-4-8-fast`, `claude-opus-5`,
 `claude-opus-5-fast`, `claude-opus-5-5`, `claude-opus-5-5-fast`, `claude-opus-5-6`, `claude-fable-5`,
 `claude-fable-5-1`, `claude-fable-5-2`, `claude-fable-5-2-fast`, `claude-mythos-5`,
@@ -720,7 +720,7 @@ Registered ids: `claude-haiku-4-5`, `claude-sonnet-4-5`, `claude-sonnet-4-6`,
 ### Variants and costs
 
 - Display names end in a `(N×)` list-price multiplier relative to Haiku: 1× haiku,
-  2× sonnet 5 and 5.5, 3× sonnet 4.5/4.6, 4× opus 5.5 and 5.6, 5× other opus, 8× fable 5.2 and fast-mode opus 5.5, 10× fable 5/5.1, mythos
+  2× sonnet 5/5.5/5.6, 3× sonnet 4.5/4.6, 4× opus 5.5 and 5.6, 5× other opus, 8× fable 5.2 and fast-mode opus 5.5, 10× fable 5/5.1, mythos
   and fast-mode opus 5 / 4.8, 16× fast-mode fable 5.2. It is display only.
 - Every model except Haiku has reasoning variants `low`, `medium`, `high`, `xhigh`,
   `max`, picked in opencode's model selector. A variant becomes
@@ -790,7 +790,7 @@ that does not answer it disables every gated flag.
 | 2.1.263+ | `--permission-prompts none` (the second read-only layer) |
 | 2.1.280+ | `claude-opus-5-5`; the API rejects it from an older CLI with a 400 naming that floor |
 | 2.1.284+ | `claude-sonnet-5-5` on its real limits; an older CLI still runs it, on fallback limits, and the plugin warns |
-| 2.1.354+ | `claude-opus-5-6` at standard speed; Enterprise accounts may need an admin to enable it |
+| 2.1.354+ | `claude-opus-5-6` and `claude-sonnet-5-6` at standard speed; Enterprise accounts may need an admin to enable them |
 
 Below a flag gate the plugin drops the flag rather than failing the spawn, and says so
 at WARN. `--plugin-dir` (the skill bridge) has no published version marker, so it is

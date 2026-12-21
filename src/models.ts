@@ -31,7 +31,7 @@ function defineModel(opts: {
   releaseDate: string
   // List-price multiplier relative to Haiku (the cheapest model). Derived
   // exactly from published per-token pricing: input AND output ratios both come
-  // out to haiku 1, sonnet 3 (sonnet 5 and 5.5: 2), opus 5 (opus 5.5 and 5.6: 4),
+  // out to haiku 1, sonnet 3 (sonnet 5/5.5/5.6: 2), opus 5 (opus 5.5 and 5.6: 4),
   // fable/mythos 10 (fable 5.2: 8; fable 5.2 fast: 16). Rendered
   // as an `(N×)` suffix so it surfaces in opencode's model picker, which has no
   // dedicated multiplier field.
@@ -251,6 +251,20 @@ export const defaultModels: Record<string, OpenCodeModel> = {
     cost: sonnet5Cost,
     multiplier: 2,
     releaseDate: "2026-09-28",
+  }),
+  // Both 5.6 models have five effort levels and a native 1M context window.
+  // On Claude subscriptions /fast does not accelerate either model.
+  "claude-sonnet-5-6": defineModel({
+    id: "claude-sonnet-5-6",
+    name: "Claude Sonnet 5.6",
+    family: "sonnet",
+    reasoning: true,
+    context: 1_000_000,
+    output: 128_000,
+    // Cache reads are 5% of input on Sonnet 5.6, not 10% as on 5.5.
+    cost: { ...sonnet5Cost, cacheRead: 0.1 },
+    multiplier: 2,
+    releaseDate: "2026-12-21",
   }),
   "claude-opus-4-5": defineModel({
     id: "claude-opus-4-5",

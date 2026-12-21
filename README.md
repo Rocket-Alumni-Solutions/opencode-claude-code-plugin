@@ -141,7 +141,7 @@ Verified live on opencode **2.0.11** with Claude Code 2.1.280: chat turns, proxi
 
 ## Models
 
-The plugin auto-registers the following, and they appear in the model picker with no extra config: Haiku 4.5, Sonnet 4.5/4.6/5/5.5, Opus 4.5/4.6/4.7/4.8/5/5.5/5.6 (plus three fast-mode Opus entries), Fable 5/5.1/5.2 and Mythos 5/5.1, each except Haiku carrying `low` / `medium` / `high` / `xhigh` / `max` reasoning variants.
+The plugin auto-registers the following, and they appear in the model picker with no extra config: Haiku 4.5, Sonnet 4.5/4.6/5/5.5/5.6, Opus 4.5/4.6/4.7/4.8/5/5.5/5.6 (plus three fast-mode Opus entries), Fable 5/5.1/5.2 and Mythos 5/5.1, each except Haiku carrying `low` / `medium` / `high` / `xhigh` / `max` reasoning variants.
 
 | ID | Display name | Context | Output | Reasoning variants | Price × |
 |---|---|---|---|---|---|
@@ -150,6 +150,7 @@ The plugin auto-registers the following, and they appear in the model picker wit
 | `claude-sonnet-4-6` | Claude Sonnet 4.6 | 1M | 128,000 | low/medium/high/xhigh/max | 3× |
 | `claude-sonnet-5` | Claude Sonnet 5 | 1M | 128,000 | low/medium/high/xhigh/max | 2× |
 | `claude-sonnet-5-5` | Claude Sonnet 5.5 | 1M | 128,000 | low/medium/high/xhigh/max | 2× |
+| `claude-sonnet-5-6` | Claude Sonnet 5.6 | 1M | 128,000 | low/medium/high/xhigh/max | 2× |
 | `claude-opus-4-5` | Claude Opus 4.5 | 200k | 64,000 | low/medium/high/xhigh/max | 5× |
 | `claude-opus-4-6` | Claude Opus 4.6 | 1M | 128,000 | low/medium/high/xhigh/max | 5× |
 | `claude-opus-4-7` | Claude Opus 4.7 | 1M | 128,000 | low/medium/high/xhigh/max | 5× |
@@ -179,7 +180,11 @@ Fable 5.2 is $8/M input and $40/M output, with cache writes at $10/M and cache r
 
 Sonnet 5 and Sonnet 5.5 are $2/M input and $10/M output, with cache writes at $2.50/M and cache reads at $0.20/M. Sonnet 5's price was announced as introductory until 2026-08-31, but Anthropic cancelled the increase to $3/$15, so $2/$10 is its standard price. Sonnet 5.5 runs on any recent Claude Code, but **2.1.284 is the first release that knows it**. An older CLI still serves it, on fallback limits (a 200k context window instead of 1M, and an estimated cost). The plugin warns once when the CLI reports that, and `claude update` fixes it.
 
-Opus 5.5 and [Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/overview) cost $4/M input and $20/M output, with 5-minute cache writes at $5/M and cache reads at $0.20/M. Opus 5.5 needs **Claude Code 2.1.280 or newer**. For Opus 5.6 use **Claude Code 2.1.354 or newer**. It defaults to medium effort and is registered at standard speed only.
+[Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/overview) costs $2/M input and $10/M output, with 5-minute cache writes at $2.50/M and cache reads at $0.10/M.
+
+Opus 5.5 and [Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/overview) cost $4/M input and $20/M output, with 5-minute cache writes at $5/M and cache reads at $0.20/M. Opus 5.5 needs **Claude Code 2.1.280 or newer**.
+
+Use **Claude Code 2.1.354 or newer** for both 5.6 models. Both default to medium effort with adaptive thinking and the full 1M context window. Neither has a separate Fast entry: [on subscription plans](https://code.claude.com/docs/en/fast-mode#opus-5-6-and-fast-mode), enabling Fast can leave Opus 5.6 at standard speed or select Opus 5.5 instead.
 
 The model ID is passed straight through to `claude --model`, so anything Claude Code accepts works. The four `-fast` IDs are the one exception, described below.
 
