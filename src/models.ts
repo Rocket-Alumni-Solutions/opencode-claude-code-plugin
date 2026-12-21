@@ -31,7 +31,7 @@ function defineModel(opts: {
   releaseDate: string
   // List-price multiplier relative to Haiku (the cheapest model). Derived
   // exactly from published per-token pricing: input AND output ratios both come
-  // out to haiku 1, sonnet 3 (sonnet 5 and 5.5: 2), opus 5 (opus 5.5: 4),
+  // out to haiku 1, sonnet 3 (sonnet 5 and 5.5: 2), opus 5 (opus 5.5 and 5.6: 4),
   // fable/mythos 10 (fable 5.2: 8; fable 5.2 fast: 16). Rendered
   // as an `(N×)` suffix so it surfaces in opencode's model picker, which has no
   // dedicated multiplier field.
@@ -142,7 +142,7 @@ const opusFastCost = { input: 10, output: 50, cacheRead: 1, cacheWrite: 12.5 }
 // ones Claude Code bakes in for the model (`tier_4_20_cache_read_0_20` and
 // its dedicated fast-mode entry), matching the 2026-09-22 announcement.
 // Verified against Claude Code 2.1.280, 2026-09-22.
-const opus55Cost = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
+const opus55And56Cost = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
 const opus55FastCost = { input: 8, output: 40, cacheRead: 0.4, cacheWrite: 10 }
 // Fable 5.2 fast mode doubles every Fable 5.2 rate: $16/M in, $80/M out
 // (Anthropic's fast-mode page, 2026-11-28), cache read 0.4 and cache write 20
@@ -353,7 +353,7 @@ export const defaultModels: Record<string, OpenCodeModel> = {
     reasoning: true,
     context: 1_000_000,
     output: 128_000,
-    cost: opus55Cost,
+    cost: opus55And56Cost,
     multiplier: 4,
     releaseDate: "2026-09-22",
   }),
@@ -367,6 +367,17 @@ export const defaultModels: Record<string, OpenCodeModel> = {
     cost: opus55FastCost,
     multiplier: 8,
     releaseDate: "2026-09-22",
+  }),
+  "claude-opus-5-6": defineModel({
+    id: "claude-opus-5-6",
+    name: "Claude Opus 5.6",
+    family: "opus",
+    reasoning: true,
+    context: 1_000_000,
+    output: 128_000,
+    cost: opus55And56Cost,
+    multiplier: 4,
+    releaseDate: "2026-12-21",
   }),
   "claude-fable-5": defineModel({
     id: "claude-fable-5",

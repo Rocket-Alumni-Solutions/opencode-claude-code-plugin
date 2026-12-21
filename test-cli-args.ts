@@ -258,6 +258,10 @@ test("parseModelId leaves standard model ids untouched", () => {
     model: "claude-opus-5-5",
     fast: false,
   })
+  assert.deepEqual(parseModelId("claude-opus-5-6"), {
+    model: "claude-opus-5-6",
+    fast: false,
+  })
   assert.deepEqual(parseModelId("claude-opus-5@work"), {
     model: "claude-opus-5@work",
     fast: false,
