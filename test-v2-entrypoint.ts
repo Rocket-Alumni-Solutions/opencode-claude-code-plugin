@@ -123,6 +123,22 @@ test("no accounts plans one claude-code provider carrying every model", () => {
   assert.equal(plan.models.length, Object.keys(defaultModels).length)
 })
 
+test("Claude Code exposes standard Opus 5.6 with all five effort levels", () => {
+  const [plan] = planV2Providers({}, PROXY_TOOLS)
+  const opus = plan.models.find((model) => model.id === "claude-opus-5-6")
+  assert.ok(opus)
+  assert.equal(opus.modelID, "claude-opus-5-6")
+  assert.equal(opus.name, "Claude Opus 5.6 (4×)")
+  assert.equal(opus.family, "opus")
+  assert.equal(opus.time.released, Date.parse("2026-12-21"))
+  assert.deepEqual(opus.limit, { context: 1_000_000, output: 128_000 })
+  assert.deepEqual(opus.cost, [{ input: 4, output: 20, cache: { read: 0.2, write: 5 } }])
+  assert.deepEqual(
+    opus.variants,
+    ["low", "medium", "high", "xhigh", "max"].map((id) => ({ id, settings: { reasoningEffort: id } })),
+  )
+})
+
 test("accounts plan one provider per account, with @account model ids", () => {
   const accounts = resolveAccounts(["appical"])!
   const plans = planV2Providers({ accounts: ["appical"], cliPath: "/opt/claude" }, PROXY_TOOLS)
