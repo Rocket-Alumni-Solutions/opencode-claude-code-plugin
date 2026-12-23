@@ -259,13 +259,19 @@ function getToolResultText(part: any): string {
   }
 }
 
-// Compaction-mode caps. These are the only knobs that affect how much
-// transcript content reaches the model when opencode invokes /compact.
+// History caps. MAX_HISTORY_CHARS bounds the whole transcript in both modes;
+// the per-tool caps below shape what /compact sees of each call.
 // 180k chars ≈ 60k tokens worst-case — well under Haiku 4.5's 200k window
 // after accounting for system prompt + output budget.
 const MAX_HISTORY_CHARS = 180_000
 const MAX_TOOL_RESULT_CHARS = 10_000
 const MAX_TOOL_INPUT_CHARS = 2_000
+// Agent can inject runtime context and scratchpad as separate messages before
+// the actual request. A compacted chat can instead open with a long summary.
+const REPLAY_OPENING_ENTRIES = 3
+const MAX_REPLAY_OPENING_ENTRY_CHARS = 12_000
+const MAX_REPLAY_ENTRY_CHARS = 2_000
+const REPLAY_SEPARATOR = "\n\n"
 
 function clipWithMarker(text: string, max: number): string {
   if (text.length <= max) return text
@@ -341,11 +347,12 @@ function renderMessageContentForCompaction(
  *
  * - mode "fresh-session" (default): includes user, assistant and tool roles,
  *   renders each with the same serializer /compact uses so tool inputs and
- *   result bodies survive, then clips each message at 2000 chars. Used when
+ *   result bodies survive, then clips individual messages. Used when
  *   starting a fresh CLI session that lost its prior session id. It used to
  *   filter to user/assistant only and reduce tool content to
  *   `[Called N tool(s)]` placeholders, which silently dropped subagent
- *   output entirely (issue #29).
+ *   output entirely (issue #29). The total is capped at MAX_HISTORY_CHARS:
+ *   a bounded opening and the newest entries stay, and a marker counts the gap.
  * - mode "compaction": rich serializer for opencode /compact. Includes
  *   tool roles, renders tool_use input and tool_result content (each
  *   clipped at MAX_TOOL_RESULT_CHARS), and caps aggregate output at
@@ -389,8 +396,10 @@ export function compactConversationHistory(
     const { text } = renderMessageContentForCompaction(msg)
 
     if (text.trim()) {
+      const max = historyParts.length < REPLAY_OPENING_ENTRIES
+        ? MAX_REPLAY_OPENING_ENTRY_CHARS : MAX_REPLAY_ENTRY_CHARS
       const truncated =
-        text.length > 2000 ? text.slice(0, 2000) + "..." : text
+        text.length > max ? text.slice(0, max) + "..." : text
       historyParts.push(`${role}: ${truncated}`)
     }
   }
@@ -399,7 +408,44 @@ export function compactConversationHistory(
     return null
   }
 
-  return historyParts.join("\n\n")
+  return capFreshSessionHistory(historyParts).join(REPLAY_SEPARATOR)
+}
+
+/**
+ * The per-message clip does not bound a long conversation: a session with
+ * 2,447 messages replayed 3M characters and the API refused the turn as
+ * too long, along with every retry on that CLI session.
+ */
+function capFreshSessionHistory(parts: string[]): string[] {
+  const size = (part: string) => part.length + REPLAY_SEPARATOR.length
+  const joinedSize = (entries: string[]) =>
+    entries.reduce((sum, part) => sum + size(part), 0) - REPLAY_SEPARATOR.length
+  if (joinedSize(parts) <= MAX_HISTORY_CHARS) {
+    return parts
+  }
+
+  const marker = (count: number) =>
+    `[${count} earlier message(s) omitted here because the conversation is too long to replay in full. Do not guess what they said.]`
+
+  const opening = parts.slice(0, REPLAY_OPENING_ENTRIES)
+  let total = joinedSize(opening)
+  let start = parts.length
+  while (start > opening.length + 1) {
+    const nextSize = size(parts[start - 1])
+    const remaining = start - 1 - opening.length
+    if (total + nextSize + size(marker(remaining)) > MAX_HISTORY_CHARS) break
+    total += nextSize
+    start--
+  }
+
+  const omitted = start - opening.length
+  const gap = marker(omitted)
+  log.warn("capped fresh-session history", {
+    entries: parts.length,
+    omitted,
+    chars: total + size(gap),
+  })
+  return [...opening, gap, ...parts.slice(start)]
 }
 
 function buildCompactionHistory(prompt: Prompt): string | null {

@@ -501,6 +501,66 @@ test("the fresh-session history keeps tool inputs and result bodies", () => {
   assert.doesNotMatch(history!, /Called 1 tool\(s\)/, "the lossy placeholder is gone")
 })
 
+test("capped recovery keeps the original request after Agent's synthetic context", () => {
+  const request = `Original request: ${"q".repeat(5700)}. Keep the existing access rules.`
+  const opening = [
+    { role: "user", content: `Current Agent runtime context: ${"r".repeat(4500)}` },
+    { role: "user", content: `Current scratchpad: ${"s".repeat(2500)}` },
+    { role: "user", content: request },
+  ]
+  const turns = Array.from({ length: 800 }, (_, i) => [
+    { role: "user", content: `question ${i} ${"q".repeat(3000)}` },
+    { role: "assistant", content: [{ type: "text", text: `answer ${i} ${"a".repeat(3000)}` }] },
+  ]).flat()
+  const messages = [...opening, ...turns]
+  for (const instruction of ["Resume the current work", "Continue with verification"]) {
+    const next = { role: "user", content: instruction }
+    const prompt = p([...messages, next])
+    const history = compactConversationHistory(prompt)!
+    assert.ok(history.length <= 180_000, `history is ${history.length} chars`)
+    assert.ok(history.length > 170_000, "the budget is used, not thrown away")
+    assert.ok(history.startsWith("User: Current Agent runtime context:"))
+    assert.ok(history.includes(request), "the original request and its constraints survive")
+    assert.match(history, /answer 799 /, "the newest completed reply survives")
+    const kept = history.match(/^(User|Assistant): /gm)!.length
+    assert.match(history, new RegExp(`\\[${messages.length - kept} earlier message\\(s\\) omitted`))
+    const message = JSON.parse(getClaudeUserMessage(prompt, true))
+    assert.ok(message.message.content[0].text.includes(history))
+    assert.equal(message.message.content.at(-1).text, instruction)
+    messages.push(next, { role: "assistant", content: [{ type: "text", text: "Working on it" }] })
+  }
+})
+
+test("the opening compaction summary keeps its last decision when replay is capped", () => {
+  const summary = `Summary of prior work: ${"x".repeat(5600)}. Wait for approval before publishing.`
+  const prompt = p([
+    { role: "assistant", content: [{ type: "text", text: summary }] },
+    ...Array.from({ length: 120 }, () => ({ role: "user", content: "x".repeat(2000) })),
+    { role: "user", content: "Continue" },
+  ])
+  const history = compactConversationHistory(prompt)!
+  assert.ok(history.length <= 180_000)
+  assert.ok(history.startsWith(`Assistant: ${summary}\n\n`))
+  assert.match(history, /earlier message\(s\) omitted/)
+})
+
+test("a fresh-session history is replayed whole through the exact cap", () => {
+  for (const size of [179_999, 180_000, 180_001]) {
+    const opening = Array.from({ length: 179 }, () => "x".repeat(994))
+    const entries = [...opening, "z".repeat(size - (opening.length * 1002) - "User: ".length)]
+    const expected = entries.map(text => `User: ${text}`).join("\n\n")
+    assert.equal(expected.length, size)
+    const prompt = p([...entries.map(content => ({ role: "user", content })), { role: "user", content: "next" }])
+    const history = compactConversationHistory(prompt)!
+    if (size <= 180_000) {
+      assert.ok(history === expected, `${size} rendered characters should fit without omissions`)
+    } else {
+      assert.ok(history.length <= 180_000)
+      assert.match(history, /earlier message\(s\) omitted/)
+    }
+  }
+})
+
 // --- dcp context reminders -------------------------------------------------
 //
 // opencode-dcp anchors `<dcp-system-reminder>` blocks into message text, so
