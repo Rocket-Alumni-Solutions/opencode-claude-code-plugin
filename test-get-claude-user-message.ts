@@ -501,6 +501,28 @@ test("the fresh-session history keeps tool inputs and result bodies", () => {
   assert.doesNotMatch(history!, /Called 1 tool\(s\)/, "the lossy placeholder is gone")
 })
 
+test("a long fresh-session history is capped, keeping the first and newest messages", () => {
+  const turns = Array.from({ length: 800 }, (_, i) => [
+    { role: "user", content: `question ${i} ${"q".repeat(3000)}` },
+    { role: "assistant", content: [{ type: "text", text: `answer ${i} ${"a".repeat(3000)}` }] },
+  ]).flat()
+  const prompt = p([...turns, { role: "user", content: "current instruction" }])
+  const history = compactConversationHistory(prompt)!
+  assert.ok(history.length <= 180_000, `history is ${history.length} chars`)
+  assert.ok(history.length > 170_000, "the budget is used, not thrown away")
+  assert.ok(history.startsWith("User: question 0 "), "the original request survives")
+  assert.match(history, /answer 799 /, "the newest message survives")
+  const kept = history.match(/^(User|Assistant): /gm)!.length
+  assert.match(history, new RegExp(`\\[${turns.length - kept} earlier message\\(s\\) omitted`))
+  const message = JSON.parse(getClaudeUserMessage(prompt, true))
+  assert.equal(message.message.content.at(-1).text, "current instruction")
+})
+
+test("a fresh-session history within the cap is replayed whole", () => {
+  const history = compactConversationHistory(subtaskPrompt())!
+  assert.doesNotMatch(history, /omitted here/)
+})
+
 // --- dcp context reminders -------------------------------------------------
 //
 // opencode-dcp anchors `<dcp-system-reminder>` blocks into message text, so

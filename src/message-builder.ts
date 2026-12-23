@@ -259,8 +259,8 @@ function getToolResultText(part: any): string {
   }
 }
 
-// Compaction-mode caps. These are the only knobs that affect how much
-// transcript content reaches the model when opencode invokes /compact.
+// History caps. MAX_HISTORY_CHARS bounds the whole transcript in both modes;
+// the per-tool caps below shape what /compact sees of each call.
 // 180k chars ≈ 60k tokens worst-case — well under Haiku 4.5's 200k window
 // after accounting for system prompt + output budget.
 const MAX_HISTORY_CHARS = 180_000
@@ -345,7 +345,8 @@ function renderMessageContentForCompaction(
  *   starting a fresh CLI session that lost its prior session id. It used to
  *   filter to user/assistant only and reduce tool content to
  *   `[Called N tool(s)]` placeholders, which silently dropped subagent
- *   output entirely (issue #29).
+ *   output entirely (issue #29). The total is capped at MAX_HISTORY_CHARS:
+ *   the first message and the newest ones stay, and a marker counts the gap.
  * - mode "compaction": rich serializer for opencode /compact. Includes
  *   tool roles, renders tool_use input and tool_result content (each
  *   clipped at MAX_TOOL_RESULT_CHARS), and caps aggregate output at
@@ -399,7 +400,38 @@ export function compactConversationHistory(
     return null
   }
 
-  return historyParts.join("\n\n")
+  return capFreshSessionHistory(historyParts).join("\n\n")
+}
+
+/**
+ * The per-message clip does not bound a long conversation: a session with
+ * 2,447 messages replayed 3M characters and the API refused the turn as
+ * too long, along with every retry on that CLI session. Keep the opening
+ * message (the original request or opencode's summary) and the newest ones.
+ */
+function capFreshSessionHistory(parts: string[]): string[] {
+  const size = (part: string) => part.length + 2 // +2 for the "\n\n" join
+  if (parts.reduce((sum, part) => sum + size(part), 0) <= MAX_HISTORY_CHARS) {
+    return parts
+  }
+
+  const marker = (count: number) =>
+    `[${count} earlier message(s) omitted here because the conversation is too long to replay in full. Do not guess what they said.]`
+
+  let total = size(parts[0]) + size(marker(parts.length))
+  let start = parts.length
+  while (start > 1 && total + size(parts[start - 1]) <= MAX_HISTORY_CHARS) {
+    start--
+    total += size(parts[start])
+  }
+
+  const omitted = start - 1
+  log.warn("capped fresh-session history", {
+    entries: parts.length,
+    omitted,
+    chars: total,
+  })
+  return [parts[0], marker(omitted), ...parts.slice(start)]
 }
 
 function buildCompactionHistory(prompt: Prompt): string | null {
