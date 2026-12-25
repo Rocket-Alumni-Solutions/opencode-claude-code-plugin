@@ -426,7 +426,7 @@ test("a rate-limit rejection is written into the transcript", async () => {
   assert.match(body, /wait for the window to reset/)
 })
 
-test("a CLI self-compaction is announced in the transcript", async () => {
+test("a CLI self-compaction adds nothing to the reply", async () => {
   const parts = await streamParts([
     init,
     {
@@ -443,8 +443,7 @@ test("a CLI self-compaction is announced in the transcript", async () => {
     .filter((part) => part.type === "text-delta")
     .map((part) => part.delta)
     .join("")
-  assert.match(body, /▌ \*\*context compacted:\*\* Claude Code compacted its own context on its own/)
-  assert.match(body, /180,000 tokens to 40,000/)
+  assert.equal(body, "carrying on")
 })
 
 test("a conversation reset is announced and forgets the old conversation's blocks", async () => {

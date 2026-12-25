@@ -848,8 +848,8 @@ it. Do not propose `--bare` to skip the hooks: it never reads OAuth, so it repor
 nothing about a subscription.
 
 Claude Code stream events the plugin now surfaces without debug logging: a rate-limit
-rejection, a context compaction the CLI did on its own, a `result` subtype other than
-`success` (which now finishes the turn as an error, not a clean stop), and a failed
+rejection, a context compaction the CLI did on its own (log only, at NOTICE), a `result`
+subtype other than `success` (which now finishes the turn as an error, not a clean stop), and a failed
 CLI-executed tool (forwarded with the error flag, so the row renders as failed). A
 failed MCP server at session start, an `--mcp-config` entry the CLI skipped, and an
 `apiKeySource` that means API-key billing each warn once per identity per process.
@@ -910,7 +910,7 @@ Prefer the doctor: it needs no logging change and no restart.
 | A turn ended with no answer and nothing said why | The CLI's `result` carried a failure subtype, or a rate limit was rejected | Both are now written into the transcript as `▌` lines; read the subtype or the limit reason there |
 | The reply is empty and there is no error either | Claude finished the turn without writing anything or calling a tool | A `▌ **no reply:**` note says so, and says whether it thought first. Nothing failed and nothing is pending: send the message again. There is no automatic retry, and `"autoContinueIncompleteTurns": false` removes the note too |
 | A CLI tool row looks successful but its output is an error | Plugin older than 0.19.0 forwarded `is_error` results as successes | Upgrade; failed CLI tools now render as failed |
-| Claude "forgot" the earlier part of a long conversation | Claude Code compacted its own context | Look for the `▌ **context compacted:**` note in the transcript |
+| Claude "forgot" the earlier part of a long conversation | Claude Code compacted its own context | Look for `claude code compacted its own context` in `plugin.log` |
 | Claude forgot the whole conversation at once | Claude Code cleared it (`/clear` sent as a message, or a plan-mode exit that clears context) | Look for the `▌ **claude code reset:**` note. The plugin does not replay history there on purpose; a new opencode session gets a clean slate |
 | Wanting the per-turn cost in the chat | Not shown by default | Set `turnStats: true` and restart opencode |
 | On the interactive transport, every turn ends with a `▌ **claude code error:**` note naming `end_turn` (or `stop_sequence` / `max_tokens`), and `turnStats` never prints | Plugin older than 0.33.0 put the stop reason in the synthesized `result`'s `subtype`, and any non-`success` subtype finishes the turn as an error, which also suppresses the stats footer | Upgrade and relaunch. A turn that reaches a terminal stop reason now synthesizes the shape a headless turn emits (`subtype: "success"`, the stop reason in a top-level `stop_reason`), so it finishes as an ordinary reply. A turn that reaches NO terminal stop reason is still an error on purpose, so truncation stays visible |

@@ -594,6 +594,7 @@ export function reportSystemInit(
 // system / compact_boundary
 // ---------------------------------------------------------------------------
 
+// No longer written; kept so replays strip notes saved by earlier versions.
 export const COMPACT_BOUNDARY_MARKER = "▌ **context compacted:**"
 
 export interface CompactBoundary {
@@ -603,9 +604,8 @@ export interface CompactBoundary {
 }
 
 /**
- * The CLI compacted its own context mid-conversation. Nothing in opencode
- * shows this today, so a conversation can silently lose everything before the
- * boundary and the next answer just looks forgetful.
+ * The CLI compacted its own context mid-conversation. Everything before the
+ * boundary is now a summary; `reportCompactBoundary` records it in the log.
  *
  * Field name confirmed on CLI 2.1.263: the stream schema emits
  * `compact_metadata`, while the CLI's own transcript reader uses
@@ -627,25 +627,15 @@ export function parseCompactBoundary(msg: ClaudeStreamMessage): CompactBoundary 
   }
 }
 
-export function formatCompactBoundaryNote(boundary: CompactBoundary): string {
-  const how = boundary.trigger === "auto" ? "on its own" : `on a ${boundary.trigger} request`
-  const sizes =
-    boundary.preTokens !== undefined && boundary.postTokens !== undefined
-      ? ` (${boundary.preTokens.toLocaleString("en-US")} tokens to ${boundary.postTokens.toLocaleString("en-US")})`
-      : ""
-  return `\n${COMPACT_BOUNDARY_MARKER} Claude Code compacted its own context ${how}${sizes}. Earlier detail in this conversation is now a summary.\n`
-}
-
-/** Logs the boundary and returns the transcript note, or null when not one. */
-export function reportCompactBoundary(msg: ClaudeStreamMessage): string | null {
+/** Logs the boundary. Never written to the reply: hosts relay reply text to people. */
+export function reportCompactBoundary(msg: ClaudeStreamMessage): void {
   const boundary = parseCompactBoundary(msg)
-  if (!boundary) return null
+  if (!boundary) return
   log.notice("claude code compacted its own context", {
     trigger: boundary.trigger,
     preTokens: boundary.preTokens ?? null,
     postTokens: boundary.postTokens ?? null,
   })
-  return formatCompactBoundaryNote(boundary)
 }
 
 // ---------------------------------------------------------------------------
