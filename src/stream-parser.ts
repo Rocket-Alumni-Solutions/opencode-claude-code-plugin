@@ -179,15 +179,8 @@ export function createLineHandler(
         })
       }
 
-      // The CLI compacted its own context. Nothing else tells the user
-      // that everything before this point is now a summary.
-      if (msg.type === "system" && msg.subtype === "compact_boundary") {
-        const note = reportCompactBoundary(msg)
-        if (note) {
-          state.controller.enqueue({ type: "text-delta", id: state.startTextBlock(), delta: note })
-          state.endTextBlock()
-        }
-      }
+      // The CLI compacted its own context: log only, never reply text.
+      reportCompactBoundary(msg)
 
       // Claude Code started a new conversation (`/clear`, plan-mode
       // exit). Content-block indices restart with it, so nothing keyed

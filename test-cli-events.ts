@@ -13,7 +13,6 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   API_KEY_SOURCES,
-  COMPACT_BOUNDARY_MARKER,
   RATE_LIMIT_MARKER,
   RESULT_ERROR_MARKER,
   _resetRateLimitReports,
@@ -22,7 +21,6 @@ import {
   apiKeySourceWarning,
   describeRateLimit,
   describeResultFailure,
-  formatCompactBoundaryNote,
   formatResetsAt,
   formatResultFailureNote,
   isRateLimitRejected,
@@ -34,7 +32,6 @@ import {
   reportUnrecognizedModel,
   snapshotPluginLoadFailures,
   rateLimitKey,
-  reportCompactBoundary,
   reportRateLimitEvent,
   reportSystemInit,
   describeMcpServerError,
@@ -353,24 +350,6 @@ test("compact_boundary is parsed from either spelling of its metadata", () => {
   })
 
   assert.equal(parseCompactBoundary({ type: "system", subtype: "init" }), null)
-})
-
-test("a compaction the CLI did on its own is announced in the transcript", () => {
-  _resetLoggerForTests()
-  configureLogger({ file: false, mode: "silent", level: "info" })
-  const note = reportCompactBoundary({
-    type: "system",
-    subtype: "compact_boundary",
-    compact_metadata: { trigger: "auto", pre_tokens: 180_000, post_tokens: 40_000 },
-  })
-  assert.ok(note?.includes(COMPACT_BOUNDARY_MARKER))
-  assert.match(note!, /on its own \(180,000 tokens to 40,000\)/)
-  assert.equal(reportCompactBoundary({ type: "result" }), null)
-  assert.match(
-    formatCompactBoundaryNote({ trigger: "manual" }),
-    /on a manual request\. Earlier detail/,
-  )
-  _resetLoggerForTests()
 })
 
 test("a failing result subtype is named, a successful one is not", () => {
