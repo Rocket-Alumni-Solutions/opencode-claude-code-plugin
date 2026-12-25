@@ -2232,18 +2232,11 @@ export class ClaudeCodeLanguageModel implements LanguageModelV3 {
               lines: unattended.lines.length,
               dropped: unattended.dropped,
             })
+            // The dropped count stays in the log: hosts relay reply text to people.
             // Render narration only. Replaying actionable events could execute
             // old tools or close this new stream on a stale approval/result.
             let partialText = false
             {
-              if (unattended.dropped > 0) {
-                const id = state.startTextBlock()
-                controller.enqueue({
-                  type: "text-delta",
-                  id,
-                  delta: `> _${unattended.dropped} lines of output emitted between turns were dropped._\n\n`,
-                })
-              }
               for (const line of unattended.lines) {
                 try {
                   const outer: ClaudeStreamMessage = JSON.parse(line)

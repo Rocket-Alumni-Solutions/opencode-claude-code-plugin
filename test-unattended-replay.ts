@@ -43,6 +43,8 @@ readline.createInterface({ input: process.stdin }).on("line", () => {
     // side — nobody is listening, so this becomes "unattended" output that
     // the next turn must replay.
     setTimeout(() => {
+      // Overflow the 500-line buffer so the oldest lines are dropped.
+      for (let i = 0; i < 600; i++) process.stdout.write(JSON.stringify({ type: "system", subtype: "status" }) + "\\n")
       process.stdout.write(JSON.stringify({ type: "content_block_delta", delta: { type: "text_delta", text: "ver" } }) + "\\n")
       process.stdout.write(JSON.stringify({ type: "content_block_delta", delta: { type: "text_delta", text: "ification call timed out (likely a st" } }) + "\\n")
       process.stdout.write(JSON.stringify({ type: "content_block_delta", delta: { type: "text_delta", text: "alled permission prompt)" } }) + "\\n")
@@ -106,6 +108,11 @@ test("a reused process's unattended output replays as a single text block, not o
       { role: "assistant", content: [{ type: "text", text: "First answer." }] },
       { role: "user", content: [{ type: "text", text: "Second message." }] },
     ])
+
+    assert.ok(
+      !parts.some((part) => part.type === "text-delta" && /lines of output|dropped/.test(part.delta)),
+      "the dropped-line count must stay out of the reply",
+    )
 
     const replayFragments = ["ver", "ification call timed out", "alled permission prompt"]
     const replayDeltas = parts.filter(
