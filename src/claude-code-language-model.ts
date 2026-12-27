@@ -40,7 +40,6 @@ import {
   registerAsideSink,
   takeSideQuestionAnswer,
 } from "./btw-command.js"
-import { formatSilentTurnNote } from "./cli-events.js"
 import {
   DEFAULT_ACCOUNT,
   normalizeAccountName,
@@ -1983,10 +1982,8 @@ export class ClaudeCodeLanguageModel implements LanguageModelV3 {
           }
 
           // A turn that finished cleanly having said nothing and done nothing.
-          // opencode files it as an ordinary reply, so without this the
-          // operator gets a blank assistant message and no way to tell it from
-          // a crash. Its own text part, led by SILENT_TURN_MARKER, so a later
-          // transcript rebuild strips it: it was never Claude's output.
+          // Log only: a quiet turn is often what the operator asked for, and
+          // hosts relay reply text to people.
           if (
             isSilentTurn({
               enabled: state.autoContinueState.enabled,
@@ -2005,12 +2002,6 @@ export class ClaudeCodeLanguageModel implements LanguageModelV3 {
               hadReasoning: state.sawReasoning,
               attempts: state.autoContinueState.attempts,
             })
-            controller.enqueue({
-              type: "text-delta",
-              id: state.startTextBlock(),
-              delta: formatSilentTurnNote(state.sawReasoning),
-            })
-            state.endTextBlock()
           }
 
           // opencode reads this usage as the context the conversation

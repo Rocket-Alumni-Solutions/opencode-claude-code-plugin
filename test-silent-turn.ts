@@ -1,14 +1,12 @@
 /**
- * A turn that ends with no text and no tool call finishes as a clean `stop`,
- * so opencode records it as an ordinary reply and the operator sees a blank
- * assistant message. These tests cover the note that says so, and the much
- * longer list of turns it must stay out of.
+ * A turn that ends with no text and no tool call finishes as a clean `stop`
+ * with an empty reply, and is only logged. These tests cover that empty reply
+ * and the turns that must not be counted as silent.
  *
- * The frequency measurement that decided the design (note, no recovery nudge)
+ * The frequency measurement that decided the design (no recovery nudge)
  * is in `docs/agents-history.md`. Everything here drives a real `doStream`
- * against a fake `claude`, because the half a pure test cannot see is whether
- * the note survives the failover, question, proxy and compaction branches that
- * return before the note's own site.
+ * against a fake `claude`, because the half a pure test cannot see is what
+ * the failover, question, proxy and compaction branches put in the reply.
  *
  * Usage: npx tsx --test test-silent-turn.ts
  */
@@ -19,7 +17,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import { isSilentTurn } from "./src/auto-continue.js"
-import { SILENT_TURN_MARKER, formatSilentTurnNote } from "./src/cli-events.js"
+import { SILENT_TURN_MARKER } from "./src/cli-events.js"
 import { createClaudeCode } from "./src/index.js"
 import {
   deleteActiveProcess,
@@ -206,47 +204,20 @@ test("isSilentTurn fires only on a clean turn that produced nothing visible", ()
   assert.equal(isSilentTurn({ ...silent, enabled: false }), false)
 })
 
-test("reasoning alone is still a silent turn, and the note says which shape it was", () => {
-  // The Thinking row collapses to nothing useful; there is still no answer.
-  assert.match(formatSilentTurnNote(true), /after thinking but never wrote an answer/)
-  assert.match(formatSilentTurnNote(false), /without writing anything or calling a tool/)
-  for (const hadReasoning of [true, false]) {
-    assert.ok(formatSilentTurnNote(hadReasoning).trimStart().startsWith(SILENT_TURN_MARKER))
-  }
-})
-
 // ---------------------------------------------------------------------------
 // through a real doStream
 // ---------------------------------------------------------------------------
 
-test("a turn that says nothing and calls nothing gets the note", async () => {
-  const parts = await streamParts([init, endTurn, successResult])
-  const body = bodyOf(parts)
-  assert.match(body, /▌ \*\*no reply:\*\* Claude Code finished the turn without writing anything/)
-  assert.match(body, /send the message again, or rephrase it/)
+test("a turn that says nothing adds no text to the reply", async () => {
+  for (const events of [[], [thinking("weighing it up"), blockStop(0)]]) {
+    const parts = await streamParts([init, ...events, endTurn, successResult])
+    assert.equal(bodyOf(parts), "")
+    assert.equal(parts.some((part) => part.type === "text-start"), false)
 
-  // Still a clean stop: nothing failed, so nothing may be reported as failed.
-  const finish = parts.find((part) => part.type === "finish")
-  assert.equal(finish.finishReason.unified, "stop")
-
-  // Its own text part, which is what makes the transcript strip exact.
-  const noteAt = parts.findIndex(
-    (part) => part.type === "text-delta" && part.delta.includes(SILENT_TURN_MARKER),
-  )
-  assert.ok(noteAt > 0)
-  assert.equal(parts[noteAt - 1].type, "text-start")
-  assert.equal(parts[noteAt + 1].type, "text-end")
-})
-
-test("a turn that only thought gets the thinking wording", async () => {
-  const parts = await streamParts([
-    init,
-    thinking("weighing it up"),
-    blockStop(0),
-    endTurn,
-    successResult,
-  ])
-  assert.match(bodyOf(parts), /finished the turn after thinking but never wrote an answer/)
+    // Still a clean stop: nothing failed, so nothing may be reported as failed.
+    const finish = parts.find((part) => part.type === "finish")
+    assert.equal(finish.finishReason.unified, "stop")
+  }
 })
 
 test("a turn with an answer gets no note", async () => {
